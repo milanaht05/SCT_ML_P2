@@ -1,0 +1,63 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import plotly.express as px
+from sklearn.cluster import KMeans
+import warnings
+warnings.filterwarnings('ignore')
+
+df = pd.read_csv("Mall_Customers.csv")  # Fixed filename (case sensitive)
+
+plt.figure(figsize=(7, 3))
+for i, col in enumerate(['Age', 'Annual Income (k$)', 'Spending Score (1-100)'], 1):
+    plt.subplot(1, 3, i)
+    plt.subplots_adjust(hspace=0.3, wspace=0.3)
+    sns.histplot(df[col], bins=15, kde=True)
+    plt.title(col, fontsize=9)
+plt.show()
+
+sns.pairplot(df, vars=['Spending Score (1-100)', 'Annual Income (k$)', 'Age'],
+             hue="Gender", height=1.8)
+plt.show()
+
+plt.figure(figsize=(5, 3))
+plt.scatter(df['Age'], df['Spending Score (1-100)'], s=25)
+plt.title('Age vs Spending Score', fontsize=10)
+plt.xlabel('Age')
+plt.ylabel('Spending Score')
+plt.show()
+
+X1 = df[['Age', 'Spending Score (1-100)']].values
+inertia = [KMeans(n_clusters=n, init='k-means++', n_init=10,
+                  max_iter=300, random_state=111, algorithm='elkan').fit(X1).inertia_
+           for n in range(1, 15)]
+
+plt.figure(figsize=(5, 3))
+plt.plot(range(1, 15), inertia, 'o-')
+plt.xlabel('Clusters')
+plt.ylabel('Inertia')
+plt.title('Elbow Method', fontsize=10)
+plt.show()
+
+df['Cluster_1D'] = KMeans(n_clusters=3, random_state=42).fit_predict(df[['Spending Score (1-100)']])
+plt.figure(figsize=(5, 2))
+sns.scatterplot(x=df['Spending Score (1-100)'], y=[0]*len(df),
+                hue=df['Cluster_1D'], palette='Set1', s=25)
+plt.title('1D Clustering', fontsize=10)
+plt.yticks([])
+plt.show()
+
+df['Cluster_2D'] = KMeans(n_clusters=5, random_state=42).fit_predict(df[['Age', 'Spending Score (1-100)']])
+plt.figure(figsize=(5, 3))
+sns.scatterplot(x='Age', y='Spending Score (1-100)', hue='Cluster_2D',
+                palette='Set2', data=df, s=25)
+plt.title('2D Clustering', fontsize=10)
+plt.show()
+
+X3 = df[['Age', 'Annual Income (k$)', 'Spending Score (1-100)']]
+df['Cluster_3D'] = KMeans(n_clusters=5, random_state=42).fit_predict(X3)
+fig = px.scatter_3d(df, x='Age', y='Annual Income (k$)', z='Spending Score (1-100)',
+                    color='Cluster_3D', size_max=6, opacity=0.7)
+fig.update_layout(title='3D Clustering', width=400, height=300)
+fig.show()
